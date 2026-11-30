@@ -6,8 +6,8 @@
  * ผู้พัฒนา: นายสรวิศ จันพุ่ม ศึกษานิเทศก์ สพป.นครศรีธรรมราช เขต 1
  *
  * วิธีติดตั้ง: เปิด Google Sheet > ส่วนขยาย > Apps Script
- * วางโค้ดไฟล์นี้ใน Code.gs และสร้างไฟล์ HTML ชื่อ Index
- * เลือกฟังก์ชัน setup แล้วกด Run หนึ่งครั้ง จากนั้น Deploy เป็น Web app
+ * วางโค้ดไฟล์นี้ใน Code.gs เลือกฟังก์ชัน setup แล้วกด Run หนึ่งครั้ง
+ * จากนั้น Deploy เป็น Web app (ทุกคนเข้าถึงได้) แล้วนำ URL ไปใส่ใน index.html บน GitHub
  */
 
 const CONFIG = {
@@ -30,13 +30,37 @@ const FIELDS = [
   'openTime', 'photos', 'recorder', 'createdAt', 'updatedAt', 'status'
 ];
 
-/* ---------- Web app ---------- */
-function doGet() {
-  const s = getSettingsRaw_();
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle(s['ชื่อระบบ'] || 'ฐานข้อมูลแหล่งเรียนรู้')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+/* ---------- API สำหรับหน้าเว็บบน GitHub Pages ---------- */
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// อ่านข้อมูลสาธารณะ: GET ?action=init
+function doGet(e) {
+  try {
+    return json_({ ok: true, data: getInitData(false) });
+  } catch (err) {
+    return json_({ ok: false, error: err.message });
+  }
+}
+
+// งานผู้ดูแล: POST body เป็น JSON { action, token, ... }
+function doPost(e) {
+  try {
+    const p = JSON.parse(e.postData.contents || '{}');
+    let data;
+    switch (p.action) {
+      case 'login':        data = login(p.password); break;
+      case 'saveRecord':   data = saveRecord(p.token, p.record); break;
+      case 'deleteRecord': data = deleteRecord(p.token, p.id); break;
+      case 'uploadImage':  data = uploadImage(p.token, p.fileName, p.mimeType, p.base64); break;
+      default: throw new Error('ไม่รู้จักคำสั่ง ' + p.action);
+    }
+    return json_({ ok: true, data: data });
+  } catch (err) {
+    return json_({ ok: false, error: err.message });
+  }
 }
 
 /* ---------- ติดตั้งครั้งแรก ---------- */
@@ -74,7 +98,7 @@ function setup() {
     st.setColumnWidth(1, 180);
     st.setColumnWidth(2, 520);
   }
-  SpreadsheetApp.getUi && Logger.log('ติดตั้งเรียบร้อย');
+  Logger.log('ติดตั้งเรียบร้อย');
 }
 
 /* ---------- ตั้งค่า ---------- */
@@ -93,8 +117,10 @@ function splitList_(v) {
 }
 
 /* ---------- ข้อมูลเริ่มต้นให้หน้าเว็บ ---------- */
-function getInitData() {
+function getInitData(includeHidden) {
   const s = getSettingsRaw_();
+  let records = readRecords_();
+  if (!includeHidden) records = records.filter(r => r.status !== 'ไม่เผยแพร่');
   return {
     settings: {
       name: s['ชื่อระบบ'] || 'ฐานข้อมูลแหล่งเรียนรู้',
@@ -105,7 +131,7 @@ function getInitData() {
       lng: Number(s['ลองจิจูดเริ่มต้น']) || 99.9631,
       zoom: Number(s['ระดับการซูมเริ่มต้น']) || 10
     },
-    records: readRecords_()
+    records: records
   };
 }
 
@@ -138,7 +164,7 @@ function login(password) {
   }
   const token = Utilities.getUuid();
   CacheService.getScriptCache().put('tk_' + token, '1', CONFIG.TOKEN_TTL);
-  return token;
+  return { token: token, records: readRecords_() };
 }
 
 function checkToken_(token) {

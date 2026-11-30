@@ -213,12 +213,23 @@ const LEVELS=['ปฐมวัย','ป.1 ถึง ป.3','ป.4 ถึง ป.
 const COLORS=['#2e7d64','#c8963e','#3b6ea5','#b5483b','#7a5aa6','#4f8f3a','#d1793a','#5f6b73','#1b8a9a','#a84f7c'];
 const S={settings:{},records:[],token:null,maps:{},editing:null,photos:[]};
 
-/* ---------- เชื่อมต่อ Apps Script (มีโหมดสาธิตเมื่อเปิดไฟล์ตรง) ---------- */
-function call(fn,...a){
-  return new Promise((res,rej)=>{
-    if(!(window.google&&google.script&&google.script.run)){try{res(Demo[fn](...a))}catch(e){rej(e)}return;}
-    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a);
-  });
+/* ---------- ตั้งค่าการเชื่อมต่อ ----------
+   ใส่ URL ของ Apps Script Web app (ลงท้ายด้วย /exec) ถ้าเว้นว่างจะเป็นโหมดสาธิต */
+const API_URL='';
+
+async function call(fn,...a){
+  if(!API_URL)return Demo[fn](...a);
+  let res;
+  if(fn==='getInitData'){
+    res=await fetch(API_URL+'?action=init');
+  }else{
+    const keys={login:['password'],saveRecord:['token','record'],deleteRecord:['token','id'],uploadImage:['token','fileName','mimeType','base64']}[fn];
+    const body={action:fn};keys.forEach((k,i)=>body[k]=a[i]);
+    res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  }
+  const j=await res.json();
+  if(!j.ok)throw new Error(j.error);
+  return j.data;
 }
 const Demo={
   data:{settings:{name:'ฐานข้อมูลแหล่งเรียนรู้ (โหมดสาธิต)',org:'สำนักงานเขตพื้นที่การศึกษาประถมศึกษานครศรีธรรมราช เขต 1',
@@ -230,7 +241,7 @@ const Demo={
     {id:'LR0002',name:'บ้านหนังตะลุงสุชาติ ทรัพย์สิน',type:'ภูมิปัญญาท้องถิ่น/ปราชญ์ชาวบ้าน',subjects:['ศิลปะ','การงานอาชีพ'],levels:['ป.1 ถึง ป.3','ป.4 ถึง ป.6'],address:'ซอยศรีธรรมโศก 3',tambon:'ในเมือง',amphoe:'เมืองนครศรีธรรมราช',province:'นครศรีธรรมราช',lat:8.4161,lng:99.9625,contact:'ผู้ดูแลบ้านหนังตะลุง',phone:'',history:'แหล่งเรียนรู้การแกะรูปหนังตะลุงซึ่งเป็นศิลปะการแสดงพื้นบ้านภาคใต้',details:'สาธิตการแกะหนัง การลงสี และการเชิดหนังตะลุง',openTime:'ทุกวัน',photos:[],recorder:'ผู้ดูแลระบบ',createdAt:'',updatedAt:'',status:'เผยแพร่'}
    ]},
   getInitData(){return JSON.parse(JSON.stringify(this.data))},
-  login(p){if(p)return'demo';throw new Error('กรุณาใส่รหัสผ่าน')},
+  login(p){if(p)return{token:'demo',records:JSON.parse(JSON.stringify(this.data.records))};throw new Error('กรุณาใส่รหัสผ่าน')},
   saveRecord(t,r){const a=this.data.records;if(r.id){const i=a.findIndex(x=>x.id===r.id);a[i]=r}else{r.id='LR'+String(a.length+1).padStart(4,'0');a.push(r)}return JSON.parse(JSON.stringify(a))},
   deleteRecord(t,id){this.data.records=this.data.records.filter(x=>x.id!==id);return JSON.parse(JSON.stringify(this.data.records))},
   uploadImage(t,n,m,b){return'data:'+m+';base64,'+b}
@@ -393,11 +404,11 @@ function closeModal(id){$(id).classList.remove('on')}
 /* ---------- ผู้ดูแลระบบ ---------- */
 function doLogin(){
   loading(true,'กำลังตรวจสอบ');
-  call('login',$('pw').value).then(t=>{S.token=t;$('pw').value='';$('loginBox').style.display='none';$('admBox').style.display='block';renderAdmin();loading(false)})
+  call('login',$('pw').value).then(d=>{S.token=d.token;S.records=d.records;renderAll();$('pw').value='';$('loginBox').style.display='none';$('admBox').style.display='block';renderAdmin();loading(false)})
   .catch(e=>{loading(false);toast(errMsg(e))});
 }
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
-function logout(){S.token=null;$('loginBox').style.display='block';$('admBox').style.display='none'}
+function logout(){S.token=null;S.records=pub();$('loginBox').style.display='block';$('admBox').style.display='none'}
 function authFail(e){const m=errMsg(e);toast(m);if(m.includes('หมดเวลา'))logout()}
 
 function renderAdmin(){
