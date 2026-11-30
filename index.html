@@ -215,7 +215,7 @@ const S={settings:{},records:[],token:null,maps:{},editing:null,photos:[]};
 
 /* ---------- ตั้งค่าการเชื่อมต่อ ----------
    ใส่ URL ของ Apps Script Web app (ลงท้ายด้วย /exec) ถ้าเว้นว่างจะเป็นโหมดสาธิต */
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbyb-DaNb42Y1sAxBudbGVBV8QYDJegFE9ZMcBGB_3SpYbbe1mqMAQFhd73qhmOoCNDfWg/exec';
 
 async function call(fn,...a){
   if(!API_URL)return Demo[fn](...a);
