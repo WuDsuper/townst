@@ -110,6 +110,11 @@ function searchCommons_(q) {
     + '&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=' + PHOTO_CONFIG.WIDTH;
   try {
     const res = UrlFetchApp.fetch(url, { headers: { 'User-Agent': PHOTO_CONFIG.UA }, muteHttpExceptions: true });
+    const code = res.getResponseCode();
+    if (code !== 200) {
+      Logger.log('ค้นหาไม่สำเร็จ ' + q + ': HTTP ' + code + ' ' + res.getContentText().slice(0, 200));
+      return [];
+    }
     const pages = (JSON.parse(res.getContentText()).query || {}).pages || {};
     return Object.keys(pages).map(k => pages[k])
       .sort((a, b) => (a.index || 0) - (b.index || 0))
@@ -130,4 +135,14 @@ function searchCommons_(q) {
     Logger.log('ค้นหาไม่สำเร็จ ' + q + ': ' + e.message);
     return [];
   }
+}
+
+/** ทดสอบการเชื่อมต่อ Wikimedia Commons และแสดงผลละเอียดในบันทึกการดำเนินการ */
+function testCommonsConnection() {
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search'
+    + '&gsrnamespace=6&gsrlimit=3&gsrsearch=' + encodeURIComponent('Wat Phra Mahathat Woramahawihan')
+    + '&prop=imageinfo&iiprop=url|mime&iiurlwidth=800';
+  const res = UrlFetchApp.fetch(url, { headers: { 'User-Agent': PHOTO_CONFIG.UA }, muteHttpExceptions: true });
+  Logger.log('HTTP ' + res.getResponseCode());
+  Logger.log(res.getContentText().slice(0, 800));
 }
