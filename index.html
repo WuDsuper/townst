@@ -11,10 +11,11 @@
 :root{--pri:#1f5c4a;--pri2:#2e7d64;--acc:#c8963e;--bg:#f4f6f3;--card:#fff;--txt:#23302b;--mut:#6b7a73;--line:#e1e6e2;--red:#b5483b}
 *{box-sizing:border-box}
 body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--txt);font-size:16px;line-height:1.6}
-header{background:linear-gradient(120deg,var(--pri),var(--pri2));color:#fff;padding:22px 20px 0}
+header{background:linear-gradient(120deg,var(--pri),var(--pri2));color:#fff;padding:16px 20px 0;position:sticky;top:0;z-index:1500;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 header .in{max-width:1200px;margin:auto}
 header h1{margin:0;font-size:26px;font-weight:700}
-header p{margin:2px 0 14px;opacity:.85;font-size:15px}
+header p{margin:2px 0 0;opacity:.85;font-size:15px}
+header p.by{margin:2px 0 12px;font-size:14px;color:#f3d9a4;opacity:1;font-weight:600}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:transparent;border:0;color:#fff;opacity:.75;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0}
 nav button.on{background:var(--bg);color:var(--pri);opacity:1}
@@ -83,7 +84,8 @@ label.l{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--txt);color:#fff;padding:10px 20px;border-radius:8px;display:none;z-index:3000}
 #loading{position:fixed;inset:0;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;z-index:2500;font-weight:600;color:var(--pri)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-footer{text-align:center;color:var(--mut);font-size:13px;padding:20px}
+footer{text-align:center;color:#fff;background:var(--pri);font-size:14px;padding:18px 20px;line-height:1.7}
+footer b{color:#f3d9a4}
 @media(max-width:800px){.two,.fg,.filters{grid-template-columns:1fr}.bar{grid-template-columns:130px 1fr 34px}#bigMap{height:440px}}
 @media print{header,nav,.wrap,footer,.noprint{display:none!important}.modal{position:static;background:none;padding:0;display:block!important}.mbox{box-shadow:none;padding:0}}
 </style>
@@ -92,6 +94,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:20px}
 <header><div class="in">
   <h1 id="appName">ฐานข้อมูลแหล่งเรียนรู้</h1>
   <p id="appOrg">ทะเบียนข้อมูลสารสนเทศด้านทรัพยากรและแหล่งเรียนรู้</p>
+  <p class="by">รวบรวมแหล่งข้อมูลโดยโรงเรียนบ้านคันธง</p>
   <nav>
     <button class="on" data-s="ov">ภาพรวม</button>
     <button data-s="reg">ทะเบียนแหล่งเรียนรู้</button>
@@ -149,7 +152,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:20px}
     </div>
   </section>
 </div>
-<footer id="foot"></footer>
+<footer id="foot"><b>ผู้รวบรวมแหล่งข้อมูล</b><br>โรงเรียนบ้านคันธง สังกัดสำนักงานเขตพื้นที่การศึกษาประถมศึกษานครศรีธรรมราช</footer>
 
 <!-- รายละเอียด -->
 <div class="modal" id="detail"><div class="mbox">
@@ -263,7 +266,6 @@ call('getInitData').then(d=>{
   S.settings=d.settings;S.records=d.records;
   $('appName').textContent=d.settings.name;
   $('appOrg').textContent='ทะเบียนข้อมูลสารสนเทศด้านทรัพยากรและแหล่งเรียนรู้ '+d.settings.org;
-  $('foot').textContent=d.settings.org;
   fillFilters();renderAll();loading(false);
 }).catch(e=>{loading(true,'ไม่สามารถโหลดข้อมูลได้: '+errMsg(e))});
 
