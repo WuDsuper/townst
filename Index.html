@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ฐานข้อมูลแหล่งเรียนรู้</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--pri:#1f5c4a;--pri2:#2e7d64;--acc:#c8963e;--bg:#f4f6f3;--card:#fff;--txt:#23302b;--mut:#6b7a73;--line:#e1e6e2;--red:#b5483b}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--txt);font-size:16px;line-height:1.6}
+header{background:linear-gradient(120deg,var(--pri),var(--pri2));color:#fff;padding:22px 20px 0}
+header .in{max-width:1200px;margin:auto}
+header h1{margin:0;font-size:26px;font-weight:700}
+header p{margin:2px 0 14px;opacity:.85;font-size:15px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#fff;opacity:.75;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0}
+nav button.on{background:var(--bg);color:var(--pri);opacity:1}
+.wrap{max-width:1200px;margin:auto;padding:22px 20px 50px}
+.sec{display:none}.sec.on{display:block}
+h2{font-size:21px;margin:0 0 14px;color:var(--pri)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat b{display:block;font-size:32px;color:var(--pri);line-height:1.2}
+.stat span{color:var(--mut);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.bar{display:grid;grid-template-columns:230px 1fr 40px;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.bar .t{height:14px;border-radius:7px;background:#e7ece8;overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:7px}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+input,select,textarea{font:inherit;padding:9px 11px;border:1px solid #cfd8d2;border-radius:8px;width:100%;background:#fff;color:var(--txt)}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #a8cbbd;border-color:var(--pri2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.rcard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.rcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(31,92,74,.12)}
+.ph{height:170px;background:#dfe7e2 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px}
+.rcard .bd{padding:12px 14px 14px}
+.rcard h3{margin:6px 0 2px;font-size:17px}
+.loc{color:var(--mut);font-size:14px;margin:0}
+.sn{font-size:14px;margin:6px 0 0;color:#46544e}
+.badge{display:inline-block;color:#fff;font-size:12px;padding:2px 9px;border-radius:20px}
+.tag{display:inline-block;background:#eaf2ee;color:var(--pri);font-size:13px;padding:2px 9px;border-radius:20px;margin:2px 3px 2px 0}
+#bigMap{height:600px;border-radius:12px;border:1px solid var(--line)}
+#ovMap{height:380px;border-radius:10px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--pri2)}
+.btn.o{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.btn.r{background:var(--red)}
+.btn.s{padding:5px 11px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#eef3f0;color:var(--pri)}
+.modal{position:fixed;inset:0;background:rgba(20,35,30,.55);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:2000}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;max-width:960px;width:100%;padding:24px;position:relative}
+.x{position:absolute;right:14px;top:10px;border:0;background:none;font-size:28px;cursor:pointer;color:var(--mut)}
+.gal img.main{width:100%;max-height:440px;object-fit:contain;background:#eef2ef;border-radius:10px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:80px;height:60px;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent}
+.thumbs img.on{border-color:var(--acc)}
+.info td:first-child{width:190px;color:var(--mut)}
+.txt{white-space:pre-line}
+#dMap,#fMap{height:300px;border-radius:10px;border:1px solid var(--line)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.fg .full{grid-column:1/-1}
+label.l{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.chk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
+.chk label{display:flex;align-items:center;gap:5px}
+.chk input{width:auto}
+.pl{display:flex;flex-wrap:wrap;gap:8px}
+.pl div{position:relative}
+.pl img{width:110px;height:80px;object-fit:cover;border-radius:8px}
+.pl button{position:absolute;top:2px;right:2px;background:var(--red);color:#fff;border:0;border-radius:50%;width:22px;height:22px;cursor:pointer;line-height:1}
+.hint{font-size:13px;color:var(--mut)}
+.login{max-width:380px;margin:40px auto;text-align:center}
+.empty{text-align:center;color:var(--mut);padding:40px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--txt);color:#fff;padding:10px 20px;border-radius:8px;display:none;z-index:3000}
+#loading{position:fixed;inset:0;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;z-index:2500;font-weight:600;color:var(--pri)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:20px}
+@media(max-width:800px){.two,.fg,.filters{grid-template-columns:1fr}.bar{grid-template-columns:130px 1fr 34px}#bigMap{height:440px}}
+@media print{header,nav,.wrap,footer,.noprint{display:none!important}.modal{position:static;background:none;padding:0;display:block!important}.mbox{box-shadow:none;padding:0}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1 id="appName">ฐานข้อมูลแหล่งเรียนรู้</h1>
+  <p id="appOrg">ทะเบียนข้อมูลสารสนเทศด้านทรัพยากรและแหล่งเรียนรู้</p>
+  <nav>
+    <button class="on" data-s="ov">ภาพรวม</button>
+    <button data-s="reg">ทะเบียนแหล่งเรียนรู้</button>
+    <button data-s="map">แผนที่แหล่งเรียนรู้</button>
+    <button data-s="adm">ผู้ดูแลระบบ</button>
+  </nav>
+</div></header>
+
+<div class="wrap">
+  <!-- ภาพรวม -->
+  <section class="sec on" id="ov">
+    <div class="stats" id="stats"></div>
+    <div class="two">
+      <div class="box"><h2>จำนวนแหล่งเรียนรู้จำแนกตามประเภท</h2><div id="byType"></div></div>
+      <div class="box"><h2>จำนวนแหล่งเรียนรู้จำแนกตามอำเภอ</h2><div id="byAmphoe"></div></div>
+    </div>
+    <div class="box"><h2>ที่ตั้งแหล่งเรียนรู้</h2><div id="ovMap"></div></div>
+  </section>
+
+  <!-- ทะเบียน -->
+  <section class="sec" id="reg">
+    <div class="filters">
+      <input id="q" placeholder="ค้นหาชื่อ ตำบล อำเภอ ผู้ดูแล หรือเนื้อหา">
+      <select id="fType"></select>
+      <select id="fAmphoe"></select>
+      <select id="fSubject"></select>
+    </div>
+    <p class="hint" id="count"></p>
+    <div class="grid" id="cards"></div>
+  </section>
+
+  <!-- แผนที่ -->
+  <section class="sec" id="map">
+    <div id="bigMap"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- ผู้ดูแล -->
+  <section class="sec" id="adm">
+    <div class="box login" id="loginBox">
+      <h2>เข้าสู่ระบบผู้ดูแล</h2>
+      <input type="password" id="pw" placeholder="รหัสผ่าน">
+      <p><button class="btn" onclick="doLogin()">เข้าสู่ระบบ</button></p>
+    </div>
+    <div id="admBox" style="display:none">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <h2 style="margin:0">จัดการทะเบียนแหล่งเรียนรู้</h2>
+        <div class="row">
+          <input id="aq" placeholder="ค้นหา" style="width:220px">
+          <button class="btn" onclick="openForm()">เพิ่มแหล่งเรียนรู้</button>
+          <button class="btn o" onclick="logout()">ออกจากระบบ</button>
+        </div>
+      </div>
+      <div class="box" style="padding:0;overflow:auto"><table id="admTable"></table></div>
+    </div>
+  </section>
+</div>
+<footer id="foot"></footer>
+
+<!-- รายละเอียด -->
+<div class="modal" id="detail"><div class="mbox">
+  <button class="x noprint" onclick="closeModal('detail')">&times;</button>
+  <div id="dBody"></div>
+</div></div>
+
+<!-- แบบฟอร์ม -->
+<div class="modal" id="form"><div class="mbox">
+  <button class="x" onclick="closeModal('form')">&times;</button>
+  <h2 id="fTitle">เพิ่มแหล่งเรียนรู้</h2>
+  <div class="fg">
+    <div class="full"><label class="l">ชื่อแหล่งเรียนรู้ *</label><input id="f_name"></div>
+    <div><label class="l">ประเภทแหล่งเรียนรู้</label><select id="f_type"></select></div>
+    <div><label class="l">สถานะการเผยแพร่</label><select id="f_status"><option>เผยแพร่</option><option>ไม่เผยแพร่</option></select></div>
+    <div class="full"><label class="l">กลุ่มสาระการเรียนรู้ที่เกี่ยวข้อง</label><div class="chk" id="f_subjects"></div></div>
+    <div class="full"><label class="l">ระดับชั้นที่เหมาะสม</label><div class="chk" id="f_levels"></div></div>
+    <div><label class="l">ที่อยู่/หมู่ที่</label><input id="f_address"></div>
+    <div><label class="l">ตำบล</label><input id="f_tambon"></div>
+    <div><label class="l">อำเภอ</label><input id="f_amphoe"></div>
+    <div><label class="l">จังหวัด</label><input id="f_province" value="นครศรีธรรมราช"></div>
+    <div class="full">
+      <label class="l">พิกัดที่ตั้ง</label>
+      <div class="row" style="margin-bottom:8px">
+        <input id="f_lat" placeholder="ละติจูด" style="width:150px">
+        <input id="f_lng" placeholder="ลองจิจูด" style="width:150px">
+        <input id="f_paste" placeholder="วางพิกัดจาก Google Maps เช่น 8.4304, 99.9631" style="flex:1;min-width:240px">
+        <button class="btn o s" onclick="myLocation()">ใช้ตำแหน่งปัจจุบัน</button>
+      </div>
+      <div id="fMap"></div>
+      <p class="hint">คลิกบนแผนที่หรือลากหมุดเพื่อกำหนดตำแหน่ง</p>
+    </div>
+    <div><label class="l">ผู้ดูแล/ผู้ให้ข้อมูล</label><input id="f_contact"></div>
+    <div><label class="l">เบอร์โทรศัพท์</label><input id="f_phone"></div>
+    <div class="full"><label class="l">วันเวลาที่เปิดให้เรียนรู้</label><input id="f_openTime" placeholder="เช่น ทุกวัน 08.30 ถึง 16.30 น. หรือ ติดต่อล่วงหน้า"></div>
+    <div class="full"><label class="l">ประวัติโดยย่อ</label><textarea id="f_history"></textarea></div>
+    <div class="full"><label class="l">รายละเอียดและสาระที่เรียนรู้ได้</label><textarea id="f_details"></textarea></div>
+    <div class="full">
+      <label class="l">ภาพถ่าย</label>
+      <div class="row" style="margin-bottom:8px">
+        <input type="file" id="f_files" accept="image/*" multiple style="flex:1">
+        <input id="f_link" placeholder="หรือวางลิงก์ภาพจาก Google Drive" style="flex:1">
+        <button class="btn o s" onclick="addLink()">เพิ่มจากลิงก์</button>
+      </div>
+      <div class="pl" id="f_photos"></div>
+      <p class="hint">ระบบย่อขนาดภาพก่อนอัปโหลดอัตโนมัติ ภาพแรกจะใช้เป็นภาพปก</p>
+    </div>
+    <div><label class="l">ผู้บันทึก</label><input id="f_recorder"></div>
+  </div>
+  <p style="text-align:right;margin-top:18px">
+    <button class="btn o" onclick="closeModal('form')">ยกเลิก</button>
+    <button class="btn" onclick="saveForm()">บันทึกข้อมูล</button>
+  </p>
+</div></div>
+
+<div id="toast"></div>
+<div id="loading">กำลังโหลดข้อมูล</div>
+
+<script>
+const LEVELS=['ปฐมวัย','ป.1 ถึง ป.3','ป.4 ถึง ป.6','ม.1 ถึง ม.3'];
+const COLORS=['#2e7d64','#c8963e','#3b6ea5','#b5483b','#7a5aa6','#4f8f3a','#d1793a','#5f6b73','#1b8a9a','#a84f7c'];
+const S={settings:{},records:[],token:null,maps:{},editing:null,photos:[]};
+
+/* ---------- เชื่อมต่อ Apps Script (มีโหมดสาธิตเมื่อเปิดไฟล์ตรง) ---------- */
+function call(fn,...a){
+  return new Promise((res,rej)=>{
+    if(!(window.google&&google.script&&google.script.run)){try{res(Demo[fn](...a))}catch(e){rej(e)}return;}
+    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a);
+  });
+}
+const Demo={
+  data:{settings:{name:'ฐานข้อมูลแหล่งเรียนรู้ (โหมดสาธิต)',org:'สำนักงานเขตพื้นที่การศึกษาประถมศึกษานครศรีธรรมราช เขต 1',
+    types:['แหล่งเรียนรู้ทางธรรมชาติ','แหล่งเรียนรู้ทางประวัติศาสตร์และโบราณสถาน','ศาสนสถาน','ภูมิปัญญาท้องถิ่น/ปราชญ์ชาวบ้าน','สถานประกอบการและอาชีพ','หน่วยงาน/สถานที่ราชการ','แหล่งเรียนรู้ภายในโรงเรียน','อื่น ๆ'],
+    subjects:['ภาษาไทย','คณิตศาสตร์','วิทยาศาสตร์และเทคโนโลยี','สังคมศึกษา ศาสนาและวัฒนธรรม','สุขศึกษาและพลศึกษา','ศิลปะ','การงานอาชีพ','ภาษาต่างประเทศ'],
+    lat:8.4304,lng:99.9631,zoom:11},
+   records:[
+    {id:'LR0001',name:'วัดพระมหาธาตุวรมหาวิหาร',type:'ศาสนสถาน',subjects:['สังคมศึกษา ศาสนาและวัฒนธรรม','ศิลปะ'],levels:['ป.4 ถึง ป.6','ม.1 ถึง ม.3'],address:'ถนนราชดำเนิน',tambon:'ในเมือง',amphoe:'เมืองนครศรีธรรมราช',province:'นครศรีธรรมราช',lat:8.4116,lng:99.9666,contact:'สำนักงานวัด',phone:'',history:'พระอารามหลวงชั้นเอก เป็นที่ประดิษฐานพระบรมสารีริกธาตุ ศูนย์กลางทางพระพุทธศาสนาของภาคใต้มาแต่โบราณ',details:'ศึกษาสถาปัตยกรรมเจดีย์ทรงระฆัง ประวัติศาสตร์เมืองนครศรีธรรมราช และประเพณีแห่ผ้าขึ้นธาตุ',openTime:'ทุกวัน 08.00 ถึง 17.00 น.',photos:[],recorder:'ผู้ดูแลระบบ',createdAt:'',updatedAt:'',status:'เผยแพร่'},
+    {id:'LR0002',name:'บ้านหนังตะลุงสุชาติ ทรัพย์สิน',type:'ภูมิปัญญาท้องถิ่น/ปราชญ์ชาวบ้าน',subjects:['ศิลปะ','การงานอาชีพ'],levels:['ป.1 ถึง ป.3','ป.4 ถึง ป.6'],address:'ซอยศรีธรรมโศก 3',tambon:'ในเมือง',amphoe:'เมืองนครศรีธรรมราช',province:'นครศรีธรรมราช',lat:8.4161,lng:99.9625,contact:'ผู้ดูแลบ้านหนังตะลุง',phone:'',history:'แหล่งเรียนรู้การแกะรูปหนังตะลุงซึ่งเป็นศิลปะการแสดงพื้นบ้านภาคใต้',details:'สาธิตการแกะหนัง การลงสี และการเชิดหนังตะลุง',openTime:'ทุกวัน',photos:[],recorder:'ผู้ดูแลระบบ',createdAt:'',updatedAt:'',status:'เผยแพร่'}
+   ]},
+  getInitData(){return JSON.parse(JSON.stringify(this.data))},
+  login(p){if(p)return'demo';throw new Error('กรุณาใส่รหัสผ่าน')},
+  saveRecord(t,r){const a=this.data.records;if(r.id){const i=a.findIndex(x=>x.id===r.id);a[i]=r}else{r.id='LR'+String(a.length+1).padStart(4,'0');a.push(r)}return JSON.parse(JSON.stringify(a))},
+  deleteRecord(t,id){this.data.records=this.data.records.filter(x=>x.id!==id);return JSON.parse(JSON.stringify(this.data.records))},
+  uploadImage(t,n,m,b){return'data:'+m+';base64,'+b}
+};
+
+/* ---------- เครื่องมือทั่วไป ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const img=(p,w=1000)=>/^(data:|https?:)/.test(p)?p:'https://drive.google.com/thumbnail?id='+encodeURIComponent(p)+'&sz=w'+w;
+const color=t=>{const i=S.settings.types.indexOf(t);return COLORS[(i<0?S.settings.types.length:i)%COLORS.length]};
+const hasLL=r=>r.lat!==''&&r.lng!==''&&!isNaN(+r.lat)&&!isNaN(+r.lng)&&+r.lat!==0;
+const pub=()=>S.records.filter(r=>r.status!=='ไม่เผยแพร่');
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3000)}
+function loading(on,m){$('loading').style.display=on?'flex':'none';if(m)$('loading').textContent=m}
+function errMsg(e){return(e&&e.message)||String(e)}
+
+/* ---------- เริ่มต้น ---------- */
+call('getInitData').then(d=>{
+  S.settings=d.settings;S.records=d.records;
+  $('appName').textContent=d.settings.name;
+  $('appOrg').textContent='ทะเบียนข้อมูลสารสนเทศด้านทรัพยากรและแหล่งเรียนรู้ '+d.settings.org;
+  $('foot').textContent=d.settings.org;
+  fillFilters();renderAll();loading(false);
+}).catch(e=>{loading(true,'ไม่สามารถโหลดข้อมูลได้: '+errMsg(e))});
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+function go(s){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id===s));
+  setTimeout(()=>Object.values(S.maps).forEach(m=>m&&m.invalidateSize()),60);
+}
+
+function fillFilters(){
+  const st=S.settings;
+  $('fType').innerHTML='<option value="">ทุกประเภท</option>'+st.types.map(t=>`<option>${esc(t)}</option>`).join('');
+  $('fSubject').innerHTML='<option value="">ทุกกลุ่มสาระ</option>'+st.subjects.map(t=>`<option>${esc(t)}</option>`).join('');
+  $('f_type').innerHTML=st.types.map(t=>`<option>${esc(t)}</option>`).join('');
+  $('f_subjects').innerHTML=st.subjects.map(t=>`<label><input type="checkbox" value="${esc(t)}">${esc(t)}</label>`).join('');
+  $('f_levels').innerHTML=LEVELS.map(t=>`<label><input type="checkbox" value="${esc(t)}">${esc(t)}</label>`).join('');
+  ['q','fType','fAmphoe','fSubject'].forEach(id=>$(id).addEventListener('input',renderCards));
+  $('aq').addEventListener('input',renderAdmin);
+  $('f_files').addEventListener('change',uploadFiles);
+  $('f_paste').addEventListener('change',e=>{
+    const m=e.target.value.match(/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/);
+    if(m){setLL(+m[1],+m[2],true);e.target.value=''}else toast('รูปแบบพิกัดไม่ถูกต้อง');
+  });
+  ['f_lat','f_lng'].forEach(id=>$(id).addEventListener('change',()=>{const a=+$('f_lat').value,b=+$('f_lng').value;if(a&&b)setLL(a,b,true)}));
+}
+
+function renderAll(){
+  const am=[...new Set(pub().map(r=>r.amphoe).filter(String))].sort((a,b)=>a.localeCompare(b,'th'));
+  const cur=$('fAmphoe').value;
+  $('fAmphoe').innerHTML='<option value="">ทุกอำเภอ</option>'+am.map(a=>`<option${a===cur?' selected':''}>${esc(a)}</option>`).join('');
+  renderOverview();renderCards();renderBigMap();if(S.token)renderAdmin();
+}
+
+/* ---------- ภาพรวม ---------- */
+function renderOverview(){
+  const R=pub();
+  const types=count(R,'type'),amph=count(R,'amphoe');
+  $('stats').innerHTML=[
+    [R.length,'แหล่งเรียนรู้ทั้งหมด'],
+    [Object.keys(types).length,'ประเภทแหล่งเรียนรู้'],
+    [Object.keys(amph).length,'อำเภอที่มีแหล่งเรียนรู้'],
+    [R.filter(hasLL).length,'แหล่งที่ระบุพิกัดแล้ว']
+  ].map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  $('byType').innerHTML=bars(types,t=>color(t));
+  $('byAmphoe').innerHTML=bars(amph,()=>'#3b6ea5');
+  S.maps.ov=drawMap('ovMap',S.maps.ov,R);
+}
+function count(R,k){const o={};R.forEach(r=>{const v=r[k]||'ไม่ระบุ';o[v]=(o[v]||0)+1});return o}
+function bars(o,c){
+  const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length)return'<p class="empty">ยังไม่มีข้อมูล</p>';
+  const mx=e[0][1];
+  return e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="t"><i style="width:${v/mx*100}%;background:${c(k)}"></i></div><b>${v}</b></div>`).join('');
+}
+
+/* ---------- แผนที่ ---------- */
+function baseMap(el,lat,lng,z){
+  const m=L.map(el).setView([lat,lng],z);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(m);
+  return m;
+}
+function drawMap(el,m,R){
+  const st=S.settings;
+  if(!m){m=baseMap(el,st.lat,st.lng,st.zoom);m._grp=L.featureGroup().addTo(m)}
+  m._grp.clearLayers();
+  R.filter(hasLL).forEach(r=>{
+    const c=color(r.type);
+    L.circleMarker([+r.lat,+r.lng],{radius:9,color:'#fff',weight:2,fillColor:c,fillOpacity:.95})
+     .bindPopup(`${r.photos[0]?`<img src="${esc(img(r.photos[0],400))}" style="width:200px;height:120px;object-fit:cover;border-radius:6px"><br>`:''}<b>${esc(r.name)}</b><br><span style="color:${c}">${esc(r.type)}</span><br><a href="#" onclick="showDetail('${esc(r.id)}');return false">ดูรายละเอียด</a>`)
+     .addTo(m._grp);
+  });
+  if(m._grp.getLayers().length)m.fitBounds(m._grp.getBounds(),{padding:[30,30],maxZoom:14});
+  return m;
+}
+function renderBigMap(){
+  S.maps.big=drawMap('bigMap',S.maps.big,pub());
+  const used=[...new Set(pub().map(r=>r.type))];
+  $('legend').innerHTML=used.map(t=>`<span><i style="background:${color(t)}"></i>${esc(t)}</span>`).join('');
+}
+
+/* ---------- ทะเบียน ---------- */
+function renderCards(){
+  const q=$('q').value.trim().toLowerCase(),t=$('fType').value,a=$('fAmphoe').value,s=$('fSubject').value;
+  const R=pub().filter(r=>(!t||r.type===t)&&(!a||r.amphoe===a)&&(!s||r.subjects.includes(s))&&
+    (!q||[r.name,r.tambon,r.amphoe,r.contact,r.history,r.details,r.type].join(' ').toLowerCase().includes(q)));
+  $('count').textContent='พบ '+R.length+' แหล่งเรียนรู้';
+  $('cards').innerHTML=R.length?R.map(r=>`
+    <div class="rcard" onclick="showDetail('${esc(r.id)}')">
+      <div class="ph" style="${r.photos[0]?`background-image:url('${esc(img(r.photos[0],600))}')`:''}">${r.photos[0]?'':'ไม่มีภาพถ่าย'}</div>
+      <div class="bd">
+        <span class="badge" style="background:${color(r.type)}">${esc(r.type)}</span>
+        <h3>${esc(r.name)}</h3>
+        <p class="loc">${loc(r)}</p>
+        <p class="sn">${esc(String(r.history).slice(0,110))}${String(r.history).length>110?'…':''}</p>
+      </div>
+    </div>`).join(''):'<p class="empty">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</p>';
+}
+function loc(r){return esc([r.address,r.tambon&&'ต.'+r.tambon,r.amphoe&&'อ.'+r.amphoe,r.province&&'จ.'+r.province].filter(Boolean).join(' '))}
+
+/* ---------- รายละเอียด ---------- */
+function showDetail(id){
+  const r=S.records.find(x=>x.id===id);if(!r)return;
+  const ph=r.photos;
+  $('dBody').innerHTML=`
+    <span class="badge" style="background:${color(r.type)}">${esc(r.type)}</span>
+    <h2 style="margin:8px 0 4px;font-size:24px">${esc(r.name)}</h2>
+    <p class="loc" style="margin-bottom:14px">รหัส ${esc(r.id)} ${loc(r)}</p>
+    ${ph.length?`<div class="gal"><img class="main" id="gMain" src="${esc(img(ph[0]))}">
+      ${ph.length>1?`<div class="thumbs noprint">${ph.map((p,i)=>`<img src="${esc(img(p,200))}" class="${i?'':'on'}" onclick="gal(this,'${esc(img(p))}')">`).join('')}</div>`:''}</div>`:''}
+    <h3 style="color:var(--pri);margin-top:20px">ข้อมูลทั่วไป</h3>
+    <table class="info">
+      <tr><td>กลุ่มสาระการเรียนรู้</td><td>${r.subjects.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'ไม่ระบุ'}</td></tr>
+      <tr><td>ระดับชั้นที่เหมาะสม</td><td>${r.levels.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'ไม่ระบุ'}</td></tr>
+      <tr><td>ที่ตั้ง</td><td>${loc(r)||'ไม่ระบุ'}</td></tr>
+      <tr><td>พิกัด</td><td>${hasLL(r)?esc(r.lat+', '+r.lng):'ไม่ระบุ'}</td></tr>
+      <tr><td>ผู้ดูแล/ผู้ให้ข้อมูล</td><td>${esc(r.contact)||'ไม่ระบุ'}</td></tr>
+      <tr><td>เบอร์โทรศัพท์</td><td>${esc(r.phone)||'ไม่ระบุ'}</td></tr>
+      <tr><td>วันเวลาที่เปิดให้เรียนรู้</td><td>${esc(r.openTime)||'ไม่ระบุ'}</td></tr>
+    </table>
+    <h3 style="color:var(--pri);margin-top:20px">ประวัติโดยย่อ</h3>
+    <p class="txt">${esc(r.history)||'ยังไม่มีข้อมูล'}</p>
+    <h3 style="color:var(--pri)">รายละเอียดและสาระที่เรียนรู้ได้</h3>
+    <p class="txt">${esc(r.details)||'ยังไม่มีข้อมูล'}</p>
+    ${hasLL(r)?`<h3 style="color:var(--pri)">แผนที่</h3><div id="dMap"></div>`:''}
+    <p class="noprint" style="margin-top:16px">
+      ${hasLL(r)?`<a class="btn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${+r.lat},${+r.lng}">นำทางด้วย Google Maps</a> `:''}
+      <button class="btn o" onclick="window.print()">พิมพ์ข้อมูลแหล่งเรียนรู้</button>
+    </p>`;
+  $('detail').classList.add('on');
+  if(hasLL(r)){
+    if(S.maps.d){S.maps.d.remove()}
+    setTimeout(()=>{S.maps.d=baseMap('dMap',+r.lat,+r.lng,15);L.marker([+r.lat,+r.lng]).addTo(S.maps.d).bindPopup(esc(r.name)).openPopup()},50);
+  }
+}
+function gal(el,src){$('gMain').src=src;el.parentNode.querySelectorAll('img').forEach(i=>i.classList.remove('on'));el.classList.add('on')}
+function closeModal(id){$(id).classList.remove('on')}
+
+/* ---------- ผู้ดูแลระบบ ---------- */
+function doLogin(){
+  loading(true,'กำลังตรวจสอบ');
+  call('login',$('pw').value).then(t=>{S.token=t;$('pw').value='';$('loginBox').style.display='none';$('admBox').style.display='block';renderAdmin();loading(false)})
+  .catch(e=>{loading(false);toast(errMsg(e))});
+}
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+function logout(){S.token=null;$('loginBox').style.display='block';$('admBox').style.display='none'}
+function authFail(e){const m=errMsg(e);toast(m);if(m.includes('หมดเวลา'))logout()}
+
+function renderAdmin(){
+  const q=$('aq').value.trim().toLowerCase();
+  const R=S.records.filter(r=>!q||[r.id,r.name,r.type,r.amphoe,r.tambon].join(' ').toLowerCase().includes(q));
+  $('admTable').innerHTML=`<tr><th>รหัส</th><th>ชื่อแหล่งเรียนรู้</th><th>ประเภท</th><th>ที่ตั้ง</th><th>ภาพ</th><th>พิกัด</th><th>สถานะ</th><th></th></tr>`+
+  (R.length?R.map(r=>`<tr>
+    <td>${esc(r.id)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.type)}</td><td>${loc(r)}</td>
+    <td>${r.photos.length}</td><td>${hasLL(r)?'มี':'<span style="color:var(--red)">ยังไม่มี</span>'}</td><td>${esc(r.status)}</td>
+    <td style="white-space:nowrap"><button class="btn s o" onclick="showDetail('${esc(r.id)}')">ดู</button>
+      <button class="btn s" onclick="openForm('${esc(r.id)}')">แก้ไข</button>
+      <button class="btn s r" onclick="del('${esc(r.id)}')">ลบ</button></td></tr>`).join('')
+  :'<tr><td colspan="8" class="empty">ยังไม่มีข้อมูล</td></tr>');
+}
+
+const FF=['name','type','status','address','tambon','amphoe','province','lat','lng','contact','phone','openTime','history','details','recorder'];
+function openForm(id){
+  const r=id?S.records.find(x=>x.id===id):null;
+  S.editing=r?r.id:null;
+  $('fTitle').textContent=r?'แก้ไขข้อมูล '+r.id:'เพิ่มแหล่งเรียนรู้';
+  FF.forEach(f=>$('f_'+f).value=r?(r[f]??''):'');
+  if(!r){$('f_province').value='นครศรีธรรมราช';$('f_status').value='เผยแพร่';$('f_type').selectedIndex=0}
+  setChecks('f_subjects',r?r.subjects:[]);setChecks('f_levels',r?r.levels:[]);
+  S.photos=r?[...r.photos]:[];renderPhotos();
+  $('form').classList.add('on');
+  setTimeout(()=>{
+    const st=S.settings;
+    if(!S.maps.f){
+      S.maps.f=baseMap('fMap',st.lat,st.lng,st.zoom);
+      S.maps.f.on('click',e=>setLL(e.latlng.lat,e.latlng.lng,false));
+    }
+    S.maps.f.invalidateSize();
+    if(S.fMarker){S.maps.f.removeLayer(S.fMarker);S.fMarker=null}
+    if(r&&hasLL(r))setLL(+r.lat,+r.lng,true);else S.maps.f.setView([st.lat,st.lng],st.zoom);
+  },80);
+}
+function setLL(lat,lng,center){
+  $('f_lat').value=lat.toFixed(6);$('f_lng').value=lng.toFixed(6);
+  if(!S.fMarker){S.fMarker=L.marker([lat,lng],{draggable:true}).addTo(S.maps.f);
+    S.fMarker.on('dragend',e=>{const p=e.target.getLatLng();$('f_lat').value=p.lat.toFixed(6);$('f_lng').value=p.lng.toFixed(6)})}
+  else S.fMarker.setLatLng([lat,lng]);
+  if(center)S.maps.f.setView([lat,lng],15);
+}
+function myLocation(){
+  if(!navigator.geolocation)return toast('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง');
+  navigator.geolocation.getCurrentPosition(p=>setLL(p.coords.latitude,p.coords.longitude,true),
+    ()=>toast('ไม่สามารถอ่านตำแหน่งได้ กรุณาคลิกบนแผนที่หรือวางพิกัดแทน'),{enableHighAccuracy:true,timeout:10000});
+}
+function setChecks(id,vals){$(id).querySelectorAll('input').forEach(c=>c.checked=vals.includes(c.value))}
+function getChecks(id){return[...$(id).querySelectorAll('input:checked')].map(c=>c.value)}
+
+function renderPhotos(){
+  $('f_photos').innerHTML=S.photos.map((p,i)=>`<div><img src="${esc(img(p,300))}"><button title="ลบภาพ" onclick="S.photos.splice(${i},1);renderPhotos()">&times;</button></div>`).join('')||'<span class="hint">ยังไม่มีภาพถ่าย</span>';
+}
+function addLink(){
+  const v=$('f_link').value.trim(),m=v.match(/[-\w]{25,}/);
+  if(m){S.photos.push(m[0]);$('f_link').value='';renderPhotos()}else toast('ไม่พบรหัสไฟล์ในลิงก์');
+}
+function compress(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=()=>{const im=new Image();im.onload=()=>{
+      const max=1600;let w=im.width,h=im.height;
+      if(w>max||h>max){const k=Math.min(max/w,max/h);w=Math.round(w*k);h=Math.round(h*k)}
+      const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+      res(c.toDataURL('image/jpeg',0.82));
+    };im.onerror=rej;im.src=fr.result};
+    fr.onerror=rej;fr.readAsDataURL(file);
+  });
+}
+async function uploadFiles(e){
+  const files=[...e.target.files];if(!files.length)return;
+  try{
+    for(let i=0;i<files.length;i++){
+      loading(true,`กำลังอัปโหลดภาพ ${i+1} จาก ${files.length}`);
+      const data=await compress(files[i]);
+      const name=(($('f_name').value||'แหล่งเรียนรู้').slice(0,40))+'_'+Date.now()+'.jpg';
+      const id=await call('uploadImage',S.token,name,'image/jpeg',data.split(',')[1]);
+      S.photos.push(id);renderPhotos();
+    }
+    toast('อัปโหลดภาพเรียบร้อย');
+  }catch(err){authFail(err)}
+  finally{loading(false);e.target.value=''}
+}
+
+function saveForm(){
+  const r={id:S.editing||''};
+  FF.forEach(f=>r[f]=$('f_'+f).value.trim());
+  if(!r.name)return toast('กรุณาระบุชื่อแหล่งเรียนรู้');
+  if((r.lat&&isNaN(+r.lat))||(r.lng&&isNaN(+r.lng)))return toast('พิกัดต้องเป็นตัวเลข');
+  r.subjects=getChecks('f_subjects');r.levels=getChecks('f_levels');r.photos=S.photos;
+  loading(true,'กำลังบันทึกข้อมูล');
+  call('saveRecord',S.token,r).then(R=>{S.records=R;renderAll();closeModal('form');loading(false);toast('บันทึกข้อมูลเรียบร้อย')})
+  .catch(e=>{loading(false);authFail(e)});
+}
+function del(id){
+  const r=S.records.find(x=>x.id===id);
+  if(!confirm('ยืนยันการลบ '+(r?r.name:id)+' ออกจากทะเบียน'))return;
+  loading(true,'กำลังลบข้อมูล');
+  call('deleteRecord',S.token,id).then(R=>{S.records=R;renderAll();loading(false);toast('ลบข้อมูลเรียบร้อย')})
+  .catch(e=>{loading(false);authFail(e)});
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal('detail')}});
+</script>
+</body>
+</html>
